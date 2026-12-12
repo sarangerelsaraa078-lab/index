@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8">
+  <title>Түүх Нийгмийн Ухааны Мэргэжлийн Хөгжлийн Бүлэг - Ялагчийн Самбар</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 20px;
+      background: radial-gradient(circle at center, #1e0b3b, #090214);
+      color: white;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Салют болон цаас будрах дэлгэц */
+    #fxCanvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    .org-title {
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: 2px;
+      color: #00e5ff;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+      text-align: center;
+      text-shadow: 0 0 15px rgba(0, 229, 255, 0.7);
+      z-index: 10;
+    }
+
+    h1 {
+      font-size: 2.3rem;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      text-shadow: 0 0 20px rgba(255, 215, 0, 0.8);
+      margin-top: 0;
+      margin-bottom: 18px;
+      text-align: center;
+      z-index: 10;
+    }
+
+    .controls {
+      margin-bottom: 35px;
+      z-index: 20;
+    }
+
+    button {
+      background: linear-gradient(45deg, #ff007f, #ff8c00);
+      border: none;
+      padding: 14px 36px;
+      font-size: 1.1rem;
+      font-weight: 900;
+      color: white;
+      border-radius: 50px;
+      cursor: pointer;
+      box-shadow: 0 10px 25px rgba(255, 0, 127, 0.5);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    button:hover {
+      transform: scale(1.05);
+      box-shadow: 0 15px 30px rgba(255, 140, 0, 0.7);
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .board {
+      display: flex;
+      gap: 18px;
+      align-items: flex-end;
+      justify-content: center;
+      min-height: 420px;
+      padding: 20px 10px;
+      position: relative;
+      width: 100%;
+      max-width: 1200px;
+      z-index: 10;
+    }
+
+    .card {
+      width: 200px;
+      border-radius: 20px;
+      padding: 18px 14px;
+      text-align: center;
+      position: relative;
+      transition: all 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+      box-shadow: 0 15px 35px rgba(0,0,0,0.5);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      border: 2px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .card.leading {
+      transform: scale(1.12) translateY(-20px);
+      z-index: 5;
+      border-color: #ffd700;
+      box-shadow: 0 0 35px rgba(255, 215, 0, 0.8);
+    }
+
+    .card.winner {
+      transform: scale(1.22) translateY(-30px);
+      z-index: 10;
+      border: 4px solid #fff;
+      box-shadow: 0 0 50px #ffd700, 0 0 90px #ff007f;
+    }
+
+    .crown {
+      font-size: 4.2rem;
+      position: absolute;
+      top: -62px;
+      opacity: 0;
+      transform: translateY(-40px) rotate(-15deg);
+      transition: all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+      filter: drop-shadow(0 5px 15px rgba(255, 215, 0, 0.9));
+    }
+
+    .card.winner .crown {
+      opacity: 1;
+      transform: translateY(0) rotate(0deg);
+    }
+
+    .avatar {
+      font-size: 2.5rem;
+      margin-bottom: 8px;
+      background: rgba(255,255,255,0.18);
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .name {
+      font-size: 1.15rem;
+      font-weight: 900;
+      margin-bottom: 8px;
+      color: #fff;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.4);
+    }
+
+    .desc {
+      font-size: 0.72rem;
+      line-height: 1.35;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.92);
+      background: rgba(0, 0, 0, 0.22);
+      padding: 8px;
+      border-radius: 10px;
+      margin-bottom: 12px;
+      flex-grow: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .score {
+      font-size: 2.2rem;
+      font-weight: 900;
+      background: rgba(0,0,0,0.4);
+      padding: 4px 18px;
+      border-radius: 12px;
+      min-width: 55px;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+
+    .status-text {
+      margin-top: 25px;
+      font-size: 1.25rem;
+      color: #ffd700;
+      min-height: 32px;
+      font-weight: 700;
+      text-align: center;
+      max-width: 800px;
+      z-index: 10;
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="fxCanvas"></canvas>
+
+  <div class="org-title">ТҮҮХ НИЙГМИЙН УХААНЫ МЭРГЭЖЛИЙН ХӨГЖЛИЙН БҮЛЭГ</div>
+  <h1>🏆 Шилдэг Оролцогчийн Самбар 🏆</h1>
+  
+  <div class="controls">
+    <button id="startBtn" onclick="startReveal()">Оноог тодруулах</button>
+  </div>
+
+  <div class="board" id="board"></div>
+  <div class="status-text" id="status">Эхлүүлэх товчийг дарж дүнг харна уу...</div>
+
+  <script>
+    const players = [
+      { 
+        id: 0, 
+        name: "С.Мөнх-Од", 
+        desc: "НИЙТЛЭГ ТОХИОЛДОХ КЕЙСҮҮДЭЭР ДАМЖУУЛАН ЭРХЭЭ ХЭРХЭН ХАМГААЛЖ БОЛОХЫГ ТАНИУЛСАН.", 
+        avatar: "⚖️", 
+        targetScore: 81, 
+        currentScore: 0, 
+        color: "linear-gradient(135deg, #FF416C, #FF4B2B)" 
+      },
+      { 
+        id: 1, 
+        name: "Б.Түвдэндорж", 
+        desc: "ҮГ ҮЙЛДЭЛ СЭТГЭЛЭЭРЭЭ ЗӨВ БАЙХЫГ ТАНИУЛСАН", 
+        avatar: "🌟", 
+        targetScore: 79, 
+        currentScore: 0, 
+        color: "linear-gradient(135deg, #8E2DE2, #4A00E0)" 
+      },
+      { 
+        id: 2, 
+        name: "Э.Сүхбаатар", 
+        desc: "ОЙЛГОЖ УНШИХ, ХОСООР АЖИЛЛАХ АРГЫГ ЧУХАЛЧИЛСАН", 
+        avatar: "🤝", 
+        targetScore: 84, 
+        currentScore: 0, 
+        color: "linear-gradient(135deg, #00c6ff, #0072ff)" 
+      },
+      { 
+        id: 3, 
+        name: "Ж.Бямбасүрэн", 
+        desc: "СУРАГЧДААР БҮТЭЭЛГЭЖ ХИЙМЭЛ ОЮУНААР САЙЖРУУЛАЛТ ХИЙЛГЭСЭН", 
+        avatar: "🤖", 
+        targetScore: 83, 
+        currentScore: 0, 
+        color: "linear-gradient(135deg, #11998e, #38ef7d)" 
+      },
+      { 
+        id: 4, 
+        name: "Т.Дөлгөөн", 
+        desc: "ПЛАТФОРМД ҮЙЛДВЭРЛЭЛ ЭРХЭЛСЭН", 
+        avatar: "🚀", 
+        targetScore: 87, 
+        currentScore: 0, 
+        color: "linear-gradient(135deg, #f7971e, #ffd200)" 
+      }
+    ];
+
+    const board = document.getElementById('board');
+    const statusText = document.getElementById('status');
+    const startBtn = document.getElementById('startBtn');
+
+    function renderBoard(leadingId = -1, winnerId = -1) {
+      board.innerHTML = '';
+      
+      let displayOrder = [...players];
+      if (leadingId !== -1) {
+        const leaderIndex = displayOrder.findIndex(p => p.id === leadingId);
+        const [leader] = displayOrder.splice(leaderIndex, 1);
+        displayOrder.splice(2, 0, leader);
+      }
+
+      displayOrder.forEach(p => {
+        const card = document.createElement('div');
+        card.className = 'card';
+        if (p.id === leadingId) card.classList.add('leading');
+        if (p.id === winnerId) card.classList.add('winner');
+        
+        card.style.background = p.color;
+        const height = 270 + (p.currentScore * 1.4);
+        card.style.height = `${height}px`;
+
+        card.innerHTML = `
+          <div class="crown">👑</div>
+          <div class="avatar">${p.avatar}</div>
+          <div class="name">${p.name}</div>
+          <div class="desc">${p.desc}</div>
+          <div class="score">${p.currentScore}</div>
+        `;
+        board.appendChild(card);
+      });
+    }
+
+    // --- ДУУНЫ ЭФФЕКТ ---
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+    function playTickSound(freq = 400) {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.08);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.08);
+    }
+
+    function playApplauseAndFanfare() {
+      const bufferSize = audioCtx.sampleRate * 4.5;
+      const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = Math.random() * 2 - 1;
+      }
+
+      const noise = audioCtx.createBufferSource();
+      noise.buffer = buffer;
+
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.value = 1100;
+
+      const gain = audioCtx.createGain();
+      gain.gain.setValueAtTime(0.01, audioCtx.currentTime);
+      gain.gain.linearRampToValueAtTime(0.45, audioCtx.currentTime + 0.3);
+      gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 4.5);
+
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(audioCtx.destination);
+      noise.start();
+
+      const notes = [523.25, 659.25, 783.99, 1046.50];
+      notes.forEach((freq, idx) => {
+        const osc = audioCtx.createOscillator();
+        const nGain = audioCtx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime + idx * 0.14);
+        nGain.gain.setValueAtTime(0.15, audioCtx.currentTime + idx * 0.14);
+        nGain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + idx * 0.14 + 0.9);
+        osc.connect(nGain);
+        nGain.connect(audioCtx.destination);
+        osc.start(audioCtx.currentTime + idx * 0.14);
+        osc.stop(audioCtx.currentTime + idx * 0.14 + 0.9);
+      });
+    }
+
+    // --- ИНТЕРНЕТГҮЙ АЖИЛЛАХ САЛЮТ БОЛОН ӨНГӨТ ЦААСНЫ СИСТЕМ ---
+    const canvas = document.getElementById('fxCanvas');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+    let celebrationActive = false;
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    const colors = ['#ff007f', '#ffd700', '#00e5ff', '#38ef7d', '#ff8c00', '#ffffff', '#b388ff'];
+
+    // Салют дэлбэрэлт үүсгэх
+    function createFirework(x, y) {
+      const count = 70;
+      const color = colors[Math.floor(Math.random() * colors.length)];
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 / count) * i;
+        const speed = Math.random() * 6 + 2;
+        particles.push({
+          x: x,
+          y: y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          size: Math.random() * 4 + 2,
+          color: Math.random() > 0.3 ? color : '#ffffff',
+          alpha: 1,
+          gravity: 0.08,
+          drag: 0.96,
+          isConfetti: false
+        });
+      }
+    }
+
+    // Дээрээс будрах өнгө өнгийн цаас үүсгэх
+    function createConfettiPiece() {
+      particles.push({
+        x: Math.random() * canvas.width,
+        y: -15,
+        vx: (Math.random() - 0.5) * 3,
+        vy: Math.random() * 3 + 2,
+        w: Math.random() * 10 + 6,
+        h: Math.random() * 6 + 4,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        alpha: 1,
+        rotation: Math.random() * 360,
+        rotSpeed: (Math.random() - 0.5) * 10,
+        isConfetti: true
+      });
+    }
+
+    function animateFX() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      if (celebrationActive) {
+        // Дээрээс тасралтгүй өнгөт цаас нэмэх
+        for (let i = 0; i < 4; i++) {
+          createConfettiPiece();
+        }
+        // Санамсаргүй байдлаар салют буудуулах
+        if (Math.random() < 0.06) {
+          createFirework(
+            Math.random() * canvas.width * 0.8 + canvas.width * 0.1,
+            Math.random() * canvas.height * 0.45 + 50
+          );
+        }
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        if (p.isConfetti) {
+          p.x += p.vx + Math.sin(p.y * 0.03) * 1.2;
+          p.y += p.vy;
+          p.rotation += p.rotSpeed;
+
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate((p.rotation * Math.PI) / 180);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+
+          if (p.y > canvas.height + 20) {
+            particles.splice(i, 1);
+          }
+        } else {
+          p.vx *= p.drag;
+          p.vy *= p.drag;
+          p.vy += p.gravity;
+          p.x += p.vx;
+          p.y += p.vy;
+          p.alpha -= 0.015;
+
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.alpha);
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          if (p.alpha <= 0) {
+            particles.splice(i, 1);
+          }
+        }
+      }
+
+      requestAnimationFrame(animateFX);
+    }
+    animateFX();
+
+    // --- ҮНДСЭН ПРОЦЕСС ---
+    async function startReveal() {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      
+      // Өмнөх салютыг зогсоож цэвэрлэх
+      celebrationActive = false;
+      particles = [];
+      
+      startBtn.disabled = true;
+      startBtn.innerText = "Тооцоолж байна...";
+      players.forEach(p => p.currentScore = 0);
+      
+      let currentMax = 0;
+      let currentLeader = -1;
+      const maxTarget = Math.max(...players.map(p => p.targetScore));
+
+      for (let step = 1; step <= maxTarget; step++) {
+        const delay = step > 75 ? 160 : 40;
+        await new Promise(r => setTimeout(r, delay));
+
+        let leaderChanged = false;
+        const shuffled = [...players].sort(() => Math.random() - 0.5);
+
+        shuffled.forEach(p => {
+          if (p.currentScore < p.targetScore) {
+            p.currentScore++;
+            if (p.currentScore > currentMax) {
+              currentMax = p.currentScore;
+              if (currentLeader !== p.id) {
+                currentLeader = p.id;
+                leaderChanged = true;
+              }
+            }
+          }
+        });
+
+        if (leaderChanged) {
+          const leaderObj = players.find(p => p.id === currentLeader);
+          statusText.innerText = `🔥 ${leaderObj.name} тэргүүлж эхэллээ! (${currentMax} оноо)`;
+          playTickSound(650);
+        } else {
+          playTickSound(300 + step * 3);
+        }
+
+        renderBoard(currentLeader, -1);
+      }
+
+      // Эцсийн ялагчийг зарлах
+      await new Promise(r => setTimeout(r, 700));
+      const winner = players.reduce((prev, current) => (prev.targetScore > current.targetScore) ? prev : current);
+
+      renderBoard(winner.id, winner.id);
+      statusText.innerText = `🎉 БАЯР ХҮРГЭЕ! ЯЛАГЧ: ${winner.name.toUpperCase()} (${winner.targetScore} ОНОО) 🎉`;
+      
+      playApplauseAndFanfare();
+      
+      // Салют ба өнгөт цаасыг эхлүүлэх
+      celebrationActive = true;
+      createFirework(canvas.width * 0.25, canvas.height * 0.3);
+      createFirework(canvas.width * 0.5, canvas.height * 0.25);
+      createFirework(canvas.width * 0.75, canvas.height * 0.3);
+
+      // Дахин тоглуулах товчийг идэвхжүүлэх
+      startBtn.disabled = false;
+      startBtn.innerText = "🔄 Дахин тоглуулах";
+    }
+
+    renderBoard();
+  </script>
+</body>
+</html>
